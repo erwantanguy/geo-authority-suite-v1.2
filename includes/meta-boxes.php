@@ -91,7 +91,7 @@ function geo_entity_details_meta_box($post) {
                           name="entity_synonyms"
                           rows="3"
                           class="large-text"><?php echo esc_textarea($synonyms); ?></textarea>
-                <p class="description">Variantes du nom, separees par des virgules</p>
+                <p class="description">Autres noms de l'entite (surnoms, noms de scene, sigles...), separes par des virgules - pas les thematiques (voir knowsAbout pour Person)</p>
             </td>
         </tr>
     </table>
@@ -108,6 +108,7 @@ function geo_entity_schema_meta_box($post) {
     $same_as = get_post_meta($post->ID, '_entity_same_as', true);
 
     $job_title = get_post_meta($post->ID, '_entity_job_title', true);
+    $knows_about = get_post_meta($post->ID, '_entity_knows_about', true);
     $email = get_post_meta($post->ID, '_entity_email', true);
     $telephone = get_post_meta($post->ID, '_entity_telephone', true);
     $home_location = get_post_meta($post->ID, '_entity_home_location', true);
@@ -168,6 +169,18 @@ function geo_entity_schema_meta_box($post) {
                            class="regular-text"
                            placeholder="CEO, Developpeur, etc.">
                     <p class="description">Separé par des virgules si plusieurs : "Ecrivaine publique, Correctrice"</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_knows_about">Domaines d'expertise (knowsAbout)</label></th>
+                <td>
+                    <textarea id="entity_knows_about"
+                              name="entity_knows_about"
+                              rows="3"
+                              class="large-text"
+                              placeholder="Mise en scene, Theatre, Decentralisation theatrale"><?php echo esc_textarea($knows_about); ?></textarea>
+                    <p class="description">Thematisques maitrisees par la personne, separees par des virgules. Ne pas mettre les variantes du nom ici (utiliser Synonymes / Variantes)</p>
                 </td>
             </tr>
 
@@ -407,6 +420,13 @@ function geo_entity_schema_meta_box($post) {
             $cw_free           = get_post_meta($post->ID, '_entity_cw_free', true);
             $cw_encoding       = get_post_meta($post->ID, '_entity_cw_encoding', true);
             $cw_thumbnail      = get_post_meta($post->ID, '_entity_cw_thumbnail', true);
+            $cw_genre          = get_post_meta($post->ID, '_entity_cw_genre', true);
+            $cw_alt_headline   = get_post_meta($post->ID, '_entity_cw_alternative_headline', true);
+            $cw_time_required  = get_post_meta($post->ID, '_entity_cw_time_required', true);
+            $cw_music_by       = get_post_meta($post->ID, '_entity_cw_music_by', true);
+            $cw_actors         = get_post_meta($post->ID, '_entity_cw_actors', true);
+            $cw_contributors   = get_post_meta($post->ID, '_entity_cw_contributors', true);
+            $cw_sponsors       = get_post_meta($post->ID, '_entity_cw_sponsors', true);
         ?>
         <h4>Proprietes CreativeWork</h4>
         <p class="description" style="margin-bottom: 10px;">
@@ -542,6 +562,94 @@ function geo_entity_schema_meta_box($post) {
                     <p class="description">Utile pour VideoObject et Article</p>
                 </td>
             </tr>
+
+            <tr>
+                <th><label for="entity_cw_genre">Genre</label></th>
+                <td>
+                    <input type="text"
+                           id="entity_cw_genre"
+                           name="entity_cw_genre"
+                           value="<?php echo esc_attr($cw_genre); ?>"
+                           class="regular-text"
+                           placeholder="Theatre, Musique, Cinema, Documentaire...">
+                    <p class="description">Genre de l'oeuvre</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_alternative_headline">Sous-titre (alternativeHeadline)</label></th>
+                <td>
+                    <input type="text"
+                           id="entity_cw_alternative_headline"
+                           name="entity_cw_alternative_headline"
+                           value="<?php echo esc_attr($cw_alt_headline); ?>"
+                           class="regular-text"
+                           placeholder="Citation, accroche secondaire...">
+                    <p class="description">Sous-titre ou accroche alternative de l'oeuvre</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_time_required">Duree (timeRequired)</label></th>
+                <td>
+                    <input type="text"
+                           id="entity_cw_time_required"
+                           name="entity_cw_time_required"
+                           value="<?php echo esc_attr($cw_time_required); ?>"
+                           class="regular-text"
+                           placeholder="PT1H30M">
+                    <p class="description">Duree au format ISO 8601 (PT1H30M = 1h30, PT45M = 45 min)</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_music_by">Musique (musicBy)</label></th>
+                <td>
+                    <input type="text"
+                           id="entity_cw_music_by"
+                           name="entity_cw_music_by"
+                           value="<?php echo esc_attr($cw_music_by); ?>"
+                           class="regular-text"
+                           placeholder="Nom du compositeur ou musicien">
+                    <p class="description">Nom libre : genere {"@type":"Person","name":"..."} sans creer d'entite</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_actors">Distribution (actor)</label></th>
+                <td>
+                    <textarea id="entity_cw_actors"
+                              name="entity_cw_actors"
+                              rows="4"
+                              class="large-text"
+                              placeholder="Un nom par ligne :&#10;Louna Astier&#10;Nina Bouffier"><?php echo esc_textarea($cw_actors); ?></textarea>
+                    <p class="description">Un nom par ligne - personnes de passage, sans creer d'entite</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_contributors">Contributeurs (contributor)</label></th>
+                <td>
+                    <textarea id="entity_cw_contributors"
+                              name="entity_cw_contributors"
+                              rows="4"
+                              class="large-text"
+                              placeholder="Nom | Role - un par ligne :&#10;Maeva Roure | Lumiere&#10;Catherine Sardi | Costumes"><?php echo esc_textarea($cw_contributors); ?></textarea>
+                    <p class="description">Format : Nom | Role (un par ligne)</p>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="entity_cw_sponsors">Soutiens / partenaires (sponsor)</label></th>
+                <td>
+                    <textarea id="entity_cw_sponsors"
+                              name="entity_cw_sponsors"
+                              rows="4"
+                              class="large-text"
+                              placeholder="Nom | Region - un par ligne :&#10;Theatre Joliette | Bouches-du-Rhone (13)"><?php echo esc_textarea($cw_sponsors); ?></textarea>
+                    <p class="description">Format : Nom | Region (optionnelle, un par ligne)</p>
+                </td>
+            </tr>
         </table>
         <?php endif; ?>
 
@@ -556,8 +664,12 @@ function geo_entity_relations_meta_box($post) {
     $member_of = get_post_meta($post->ID, '_entity_member_of', true);
     $provider = get_post_meta($post->ID, '_entity_provider', true);
     $cw_author = get_post_meta($post->ID, '_entity_cw_author', true);
+    $cw_author_name = get_post_meta($post->ID, '_entity_cw_author_name', true);
     $cw_creator = get_post_meta($post->ID, '_entity_cw_creator', true);
     $cw_publisher = get_post_meta($post->ID, '_entity_cw_publisher', true);
+    $cw_director = get_post_meta($post->ID, '_entity_cw_director', true);
+    $cw_director_name = get_post_meta($post->ID, '_entity_cw_director_name', true);
+    $cw_production_company = get_post_meta($post->ID, '_entity_cw_production_company', true);
 
     $types = wp_get_post_terms($post->ID, 'entity_type');
     $current_type = $types && !is_wp_error($types) ? $types[0]->name : '';
@@ -623,6 +735,17 @@ function geo_entity_relations_meta_box($post) {
     </p>
 
     <p>
+        <label for="entity_cw_author_name"><strong>Ou nom de l'auteur (texte libre)</strong></label><br>
+        <input type="text"
+               id="entity_cw_author_name"
+               name="entity_cw_author_name"
+               value="<?php echo esc_attr($cw_author_name); ?>"
+               style="width: 100%;"
+               placeholder="Ex : Marie-Claude Verdier">
+        <span class="description">Utilise si aucune entite selectionnee ci-dessus - personnes de passage, sans creer d'entite</span>
+    </p>
+
+    <p>
         <label for="entity_cw_creator"><strong>Createur (creator)</strong></label><br>
         <select id="entity_cw_creator" name="entity_cw_creator" style="width: 100%;">
             <option value="">-- Aucun --</option>
@@ -649,6 +772,46 @@ function geo_entity_relations_meta_box($post) {
             <?php endforeach; ?>
         </select>
         <span class="description">L'organisation qui edite l'oeuvre</span>
+    </p>
+
+    <p>
+        <label for="entity_cw_director"><strong>Metteur en scene / Realisateur (director)</strong></label><br>
+        <select id="entity_cw_director" name="entity_cw_director" style="width: 100%;">
+            <option value="">-- Aucun --</option>
+            <?php foreach ($persons as $person): ?>
+                <option value="<?php echo $person->ID; ?>" <?php selected($cw_director, $person->ID); ?>>
+                    <?php echo esc_html($person->post_title); ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description">Entite Person : genere une reference @id</span>
+    </p>
+
+    <p>
+        <label for="entity_cw_director_name"><strong>Ou nom du director (texte libre)</strong></label><br>
+        <input type="text"
+               id="entity_cw_director_name"
+               name="entity_cw_director_name"
+               value="<?php echo esc_attr($cw_director_name); ?>"
+               style="width: 100%;"
+               placeholder="Ex : Julien Bouffier">
+        <span class="description">Utilise si aucune entite selectionnee ci-dessus</span>
+    </p>
+
+    <p>
+        <label for="entity_cw_production_company"><strong>Societe de production (productionCompany)</strong></label><br>
+        <select id="entity_cw_production_company" name="entity_cw_production_company" style="width: 100%;">
+            <option value="">-- Aucune --</option>
+            <option value="main_organization" <?php selected($cw_production_company, 'main_organization'); ?>>
+                <?php echo esc_html($site_name); ?> (Organization principale)
+            </option>
+            <?php foreach ($organizations as $org): ?>
+                <option value="<?php echo $org->ID; ?>" <?php selected($cw_production_company, $org->ID); ?>>
+                    <?php echo esc_html($org->post_title); ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description">La structure qui produit l'oeuvre (reference @id)</span>
     </p>
     <?php endif; ?>
 
@@ -710,6 +873,7 @@ add_action('save_post_entity', function ($post_id) {
         'entity_image'              => 'esc_url_raw',
         'entity_same_as'            => 'sanitize_textarea_field',
         'entity_job_title'          => 'sanitize_text_field',
+        'entity_knows_about'        => 'sanitize_textarea_field',
         'entity_email'              => 'sanitize_email',
         'entity_telephone'          => 'sanitize_text_field',
         'entity_home_location'      => 'sanitize_text_field',
@@ -728,8 +892,12 @@ add_action('save_post_entity', function ($post_id) {
         'entity_member_of'          => 'sanitize_text_field',
         'entity_provider'           => 'sanitize_text_field',
         'entity_cw_author'          => 'sanitize_text_field',
+        'entity_cw_author_name'     => 'sanitize_text_field',
         'entity_cw_creator'         => 'sanitize_text_field',
         'entity_cw_publisher'       => 'sanitize_text_field',
+        'entity_cw_director'        => 'sanitize_text_field',
+        'entity_cw_director_name'   => 'sanitize_text_field',
+        'entity_cw_production_company' => 'sanitize_text_field',
         'entity_cw_about'           => 'sanitize_text_field',
         'entity_cw_headline'        => 'sanitize_text_field',
         'entity_cw_date_published'  => 'sanitize_text_field',
@@ -739,6 +907,13 @@ add_action('save_post_entity', function ($post_id) {
         'entity_cw_keywords'        => 'sanitize_text_field',
         'entity_cw_encoding'        => 'esc_url_raw',
         'entity_cw_thumbnail'       => 'esc_url_raw',
+        'entity_cw_genre'           => 'sanitize_text_field',
+        'entity_cw_alternative_headline' => 'sanitize_text_field',
+        'entity_cw_time_required'   => 'sanitize_text_field',
+        'entity_cw_music_by'        => 'sanitize_text_field',
+        'entity_cw_actors'          => 'sanitize_textarea_field',
+        'entity_cw_contributors'    => 'sanitize_textarea_field',
+        'entity_cw_sponsors'        => 'sanitize_textarea_field',
     ];
 
     foreach ($fields as $field => $sanitize_function) {

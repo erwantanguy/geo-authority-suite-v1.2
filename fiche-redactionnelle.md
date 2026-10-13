@@ -6,7 +6,7 @@
 
 ## Téléchargement
 
-- **Version actuelle :** 1.8.0
+- **Version actuelle :** 1.9.2
 - **Fichier ZIP :** [https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip](https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip)
 - **Mise à jour :** automatique via le tableau de bord WordPress (plugin-update-checker)
 
@@ -66,6 +66,20 @@ Peut être relié automatiquement à une Organization via `provider` ou `hasOffe
 
 ### 5. Place / Event / Article / WebPage / FAQPage
 Autres types d’entités supportés pour enrichir le graphe de connaissances du site.
+
+### 6. CreativeWork et sous-types
+Pour les œuvres : spectacles, livres, vidéos, formations, applications…
+
+Sous-types : `Article`, `Book`, `VideoObject`, `Course`, `SoftwareApplication`.
+
+Propriétés conformes à [schema.org/CreativeWork](https://schema.org/CreativeWork) : `author`, `creator`, `publisher`, `director`, `productionCompany`, `about`, `genre`, `alternativeHeadline`, `timeRequired`, `musicBy`, `actor`, `contributor`, `sponsor`, `datePublished`, `dateModified`, `inLanguage`, `license`, `keywords`, `isAccessibleForFree`, `encoding`, `thumbnailUrl`.
+
+**Personnes de passage** : pour `author`, `director` et `musicBy`, deux modes sont possibles :
+
+- sélectionner une entité `Person` existante (référence `@id`, densifie le graphe) ;
+- ou saisir un simple nom libre — le plugin génère alors `{"@type": "Person", "name": "..."}` sans créer d’entité.
+
+Idéal pour une distribution théâtrale (`actor` : un nom par ligne), des contributeurs (`contributor` : format « Nom | Rôle ») ou des soutiens (`sponsor` : format « Nom | Région ») sans alourdir la base d’entités.
 
 ---
 

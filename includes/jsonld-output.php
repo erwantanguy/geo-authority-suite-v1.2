@@ -133,6 +133,17 @@ function geo_is_creative_work_type(string $type): bool {
 }
 
 /**
+ * Extrait les lignes non vides d'un champ textarea (trim + reindex).
+ *
+ * @param string $raw Valeur brute du textarea.
+ * @return array
+ */
+function geo_cw_parse_lines($raw) {
+    $lines = array_filter(array_map('trim', explode("\n", (string) $raw)));
+    return array_values($lines);
+}
+
+/**
  * Proprietes specifiques aux entites CreativeWork et sous-types.
  *
  * Proprietes conformes a la documentation officielle schema.org :
@@ -155,6 +166,17 @@ function geo_add_creativework_entity_properties($schema, $post_id) {
             }
             $schema['author'] = [
                 '@id' => geo_entity_id('Person', sanitize_title($p_name)),
+            ];
+        }
+    }
+
+    // author : nom libre (personne de passage, sans entite)
+    if (empty($schema['author'])) {
+        $author_name = get_post_meta($post_id, '_entity_cw_author_name', true);
+        if (!empty($author_name)) {
+            $schema['author'] = [
+                '@type' => 'Person',
+                'name'  => $author_name,
             ];
         }
     }
@@ -201,6 +223,138 @@ function geo_add_creativework_entity_properties($schema, $post_id) {
             '@type' => 'Thing',
             'name'  => $about,
         ];
+    }
+
+    // director : entite Person (reference @id) ou nom libre
+    $director = get_post_meta($post_id, '_entity_cw_director', true);
+    if (!empty($director)) {
+        $director_post = get_post($director);
+        if ($director_post && $director_post->post_type === 'entity') {
+            $d_name = get_post_meta($director_post->ID, '_entity_canonical', true);
+            if (empty($d_name)) {
+                $d_name = get_the_title($director_post);
+            }
+            $schema['director'] = [
+                '@id' => geo_entity_id('Person', sanitize_title($d_name)),
+            ];
+        }
+    }
+    if (empty($schema['director'])) {
+        $director_name = get_post_meta($post_id, '_entity_cw_director_name', true);
+        if (!empty($director_name)) {
+            $schema['director'] = [
+                '@type' => 'Person',
+                'name'  => $director_name,
+            ];
+        }
+    }
+
+    // productionCompany : liaison vers une entite Organization
+    $production = get_post_meta($post_id, '_entity_cw_production_company', true);
+    if (!empty($production)) {
+        if ($production === 'main_organization') {
+            $schema['productionCompany'] = [
+                '@id' => geo_entity_id('organization'),
+            ];
+        } else {
+            $prod_post = get_post($production);
+            if ($prod_post && $prod_post->post_type === 'entity') {
+                $schema['productionCompany'] = [
+                    '@id' => geo_entity_id('organization', sanitize_title(get_the_title($prod_post))),
+                ];
+            }
+        }
+    }
+
+    // genre
+    $genre = get_post_meta($post_id, '_entity_cw_genre', true);
+    if (!empty($genre)) {
+        $schema['genre'] = $genre;
+    }
+
+    // alternativeHeadline
+    $alt_headline = get_post_meta($post_id, '_entity_cw_alternative_headline', true);
+    if (!empty($alt_headline)) {
+        $schema['alternativeHeadline'] = $alt_headline;
+    }
+
+    // timeRequired (ISO 8601)
+    $time_required = get_post_meta($post_id, '_entity_cw_time_required', true);
+    if (!empty($time_required)) {
+        $schema['timeRequired'] = $time_required;
+    }
+
+    // musicBy : nom libre (Person nommee)
+    $music_by = get_post_meta($post_id, '_entity_cw_music_by', true);
+    if (!empty($music_by)) {
+        $schema['musicBy'] = [
+            '@type' => 'Person',
+            'name'  => $music_by,
+        ];
+    }
+
+    // actor : liste de noms libres (un par ligne)
+    $actors_raw = get_post_meta($post_id, '_entity_cw_actors', true);
+    if (!empty($actors_raw)) {
+        $actors = [];
+        foreach (geo_cw_parse_lines($actors_raw) as $line) {
+            $actors[] = [
+                '@type' => 'Person',
+                'name'  => $line,
+            ];
+        }
+        if (!empty($actors)) {
+            $schema['actor'] = $actors;
+        }
+    }
+
+    // contributor : "Nom | Role" par ligne (Person nommee)
+    $contributors_raw = get_post_meta($post_id, '_entity_cw_contributors', true);
+    if (!empty($contributors_raw)) {
+        $contributors = [];
+        foreach (geo_cw_parse_lines($contributors_raw) as $line) {
+            [$name, $role] = array_pad(array_map('trim', explode('|', $line, 2)), 2, '');
+            if ($name === '') {
+                continue;
+            }
+            $contributor = [
+                '@type' => 'Person',
+                'name'  => $name,
+            ];
+            if ($role !== '') {
+                $contributor['description'] = $role;
+            }
+            $contributors[] = $contributor;
+        }
+        if (!empty($contributors)) {
+            $schema['contributor'] = $contributors;
+        }
+    }
+
+    // sponsor : "Nom | Region" par ligne (PerformingGroup nommee)
+    $sponsors_raw = get_post_meta($post_id, '_entity_cw_sponsors', true);
+    if (!empty($sponsors_raw)) {
+        $sponsors = [];
+        foreach (geo_cw_parse_lines($sponsors_raw) as $line) {
+            [$name, $region] = array_pad(array_map('trim', explode('|', $line, 2)), 2, '');
+            if ($name === '') {
+                continue;
+            }
+            $sponsor = [
+                '@type' => 'PerformingGroup',
+                'name'  => $name,
+            ];
+            if ($region !== '') {
+                $sponsor['address'] = [
+                    '@type'        => 'PostalAddress',
+                    'addressRegion' => $region,
+                ];
+            }
+            $sponsors[] = $sponsor;
+        }
+        if (!empty($sponsors)) {
+            $schema['sponsor'] = $sponsors;
+        }
     }
 
     // headline : specifique a Article
@@ -275,6 +429,15 @@ function geo_add_person_entity_properties($schema, $post_id) {
             $schema['jobTitle'] = $titles;
         } else {
             $schema['jobTitle'] = $job_title;
+        }
+    }
+
+    // knowsAbout : thematiques maitrisees (pas des variantes de nom)
+    $knows_about = get_post_meta($post_id, '_entity_knows_about', true);
+    if (!empty($knows_about)) {
+        $topics = array_values(array_filter(array_map('trim', explode(',', $knows_about))));
+        if (!empty($topics)) {
+            $schema['knowsAbout'] = count($topics) === 1 ? $topics[0] : $topics;
         }
     }
 
@@ -525,6 +688,16 @@ function geo_output_jsonld() {
     if (empty($graph)) {
         return;
     }
+
+    /**
+     * Filtre le tableau d'entites avant l'output JSON-LD.
+     *
+     * Chaque entite est un tableau PHP Schema.org (sans @context).
+     * L'enveloppe {"@context": ..., "@graph": [...]} est ajoutees apres ce filtre.
+     *
+     * @param array $graph Tableau d'entites indexe par @id.
+     */
+    $graph = apply_filters('geo_jsonld_output', $graph);
 
     echo "\n" . '<script type="application/ld+json">' . "\n";
     echo wp_json_encode(
