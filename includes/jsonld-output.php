@@ -537,6 +537,48 @@ function geo_add_organization_entity_properties($schema, $post_id) {
         $schema['address'] = $address;
     }
 
+    if (in_array($schema['@type'] ?? '', ['LocalBusiness', 'ProfessionalService', 'Restaurant', 'Store'], true)) {
+        $latitude = get_post_meta($post_id, '_entity_latitude', true);
+        $longitude = get_post_meta($post_id, '_entity_longitude', true);
+        if (is_numeric($latitude) && is_numeric($longitude)
+            && (float) $latitude >= -90 && (float) $latitude <= 90
+            && (float) $longitude >= -180 && (float) $longitude <= 180) {
+            $schema['geo'] = [
+                '@type' => 'GeoCoordinates',
+                'latitude' => (float) $latitude,
+                'longitude' => (float) $longitude,
+            ];
+        }
+
+        $hours = get_post_meta($post_id, '_entity_opening_hours', true);
+        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        $opening_hours = [];
+        if (is_array($hours)) {
+            foreach ($days as $day) {
+                if (empty($hours[$day]) || !is_array($hours[$day])) {
+                    continue;
+                }
+                foreach ($hours[$day] as $slot) {
+                    if (!is_array($slot) || !isset($slot['opens'], $slot['closes'])
+                        || !is_string($slot['opens']) || !is_string($slot['closes'])
+                        || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $slot['opens'])
+                        || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $slot['closes'])) {
+                        continue;
+                    }
+                    $opening_hours[] = [
+                        '@type' => 'OpeningHoursSpecification',
+                        'dayOfWeek' => $day,
+                        'opens' => $slot['opens'],
+                        'closes' => $slot['closes'],
+                    ];
+                }
+            }
+        }
+        if (!empty($opening_hours)) {
+            $schema['openingHoursSpecification'] = $opening_hours;
+        }
+    }
+
     $contact_type = get_post_meta($post_id, '_entity_contact_point_type', true);
     if (!empty($contact_type)) {
         $cp_phone = get_post_meta($post_id, '_entity_contact_point_phone', true);
@@ -591,6 +633,26 @@ function geo_add_organization_entity_properties($schema, $post_id) {
             '@type' => $area_type,
             'name'  => $area_name,
         ];
+    }
+
+    if (in_array($schema['@type'] ?? '', ['LocalBusiness', 'ProfessionalService', 'Restaurant', 'Store'], true)) {
+        $areas = isset($schema['areaServed']) ? [$schema['areaServed']] : [];
+        $cities = preg_split('/\R/u', (string) get_post_meta($post_id, '_entity_area_served_cities', true));
+        $seen_cities = [];
+        if ($area_scope === 'City' && !empty($area_name)) {
+            $seen_cities[] = mb_strtolower(trim($area_name), 'UTF-8');
+        }
+        foreach ($cities ?: [] as $city_name) {
+            $city_name = trim($city_name);
+            $city_key = mb_strtolower($city_name, 'UTF-8');
+            if ($city_name !== '' && !in_array($city_key, $seen_cities, true)) {
+                $areas[] = ['@type' => 'City', 'name' => $city_name];
+                $seen_cities[] = $city_key;
+            }
+        }
+        if (!empty($areas)) {
+            $schema['areaServed'] = count($areas) === 1 ? $areas[0] : $areas;
+        }
     }
 
     // Génération automatique de hasOfferCatalog à partir des Services liés

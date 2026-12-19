@@ -6,7 +6,7 @@
 
 ## Téléchargement
 
-- **Version actuelle :** 1.9.3
+- **Version actuelle :** 1.9.4
 - **Fichier ZIP :** [https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip](https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip)
 - **Mise à jour :** automatique via le tableau de bord WordPress (plugin-update-checker)
 
@@ -32,7 +32,7 @@ Dans l’éditeur d’un article ou d’une page, la boîte « Statut YMYL (GEO 
 
 | Objectif | Comment GEO Authority Suite aide |
 |---|---|
-| **SEO local** | Entités LocalBusiness + geo + hasMap + horaires d’ouverture |
+| **SEO local** | Entités LocalBusiness avec coordonnées, zone desservie et horaires d’ouverture |
 | **E-E-A-T** | Personnes, auteurs, organisations et relations claires |
 | **AEO** | Réponses structurées et entités connectées |
 | **GEO** | Données exploitables par les moteurs de réponse et les IA |
@@ -49,14 +49,13 @@ Représente l’entreprise ou la marque principale.
 Champs : nom, URL, téléphone, adresse postale, logo, description, réseaux sociaux (`sameAs`).
 
 ### 2. LocalBusiness / ProfessionalService / Restaurant / Store
-Version locale d’une Organization avec :
+Champs optionnels à renseigner dans les propriétés Schema.org de l’entité :
 
-- coordonnées GPS (`geo`)
-- lien Google Maps (`hasMap`)
-- horaires d’ouverture (`openingHoursSpecification`)
-- gamme de prix (`priceRange`)
-- avis agrégés (`aggregateRating`)
-- activité/sport (`sport`)
+- coordonnées GPS décimales (`geo`), latitude et longitude ensemble ;
+- horaires d’ouverture habituels (`openingHoursSpecification`), jusqu’à deux plages par jour ; les horaires exceptionnels ne sont pas pris en charge ;
+- zone desservie (`areaServed`), avec possibilité d’ajouter plusieurs villes réellement desservies.
+
+Les champs vides ne produisent pas de balisage correspondant.
 
 ### 3. Person
 Représente un auteur, un expert ou un fondateur.
@@ -122,39 +121,9 @@ Outils d’analyse pour identifier les pages manquant de structure, d’entités
 
 ## Cas d’usage concret : Karting Rennes Cap Malo
 
-Avec GEO Authority Suite, on crée les entités suivantes :
+Une entité `LocalBusiness` peut décrire l’établissement avec son adresse et son téléphone. Si les coordonnées GPS et les horaires habituels sont renseignés dans l’éditeur de l’entité, le JSON-LD inclut également `geo` et `openingHoursSpecification`.
 
-1. **RACING KART RENNAIS** — type `Organization`
-2. **Karting Rennes Cap Malo** — type `LocalBusiness` avec `parentOrganization`
-
-Le JSON-LD généré inclut :
-
-```json
-{
-  "@type": ["LocalBusiness", "SportsOrganization"],
-  "@id": "https://karting-rennes.fr/#localbusiness-karting-rennes-cap-malo",
-  "name": "Karting Rennes Cap Malo",
-  "parentOrganization": {
-    "@id": "https://karting-rennes.fr/#organization-racing-kart-rennais"
-  },
-  "geo": {
-    "@type": "GeoCoordinates",
-    "latitude": 48.200048,
-    "longitude": -1.722774
-  },
-  "hasMap": "https://maps.google.com/?cid=662770831234903851",
-  "openingHoursSpecification": [...],
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": 4.2,
-    "reviewCount": 826
-  },
-  "sport": "Karting",
-  "priceRange": "€€"
-}
-```
-
-Résultat : Google et les IA comprennent parfaitement l’activité, l’emplacement, les horaires et la réputation du lieu.
+Les informations doivent correspondre aux données réelles publiées sur le site et être mises à jour en cas de changement.
 
 ---
 

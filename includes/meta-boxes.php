@@ -287,6 +287,50 @@ function geo_entity_schema_meta_box($post) {
         </table>
         <?php endif; ?>
 
+        <?php if (in_array($current_type, ['LocalBusiness', 'ProfessionalService', 'Restaurant', 'Store'], true)):
+            $latitude = get_post_meta($post->ID, '_entity_latitude', true);
+            $longitude = get_post_meta($post->ID, '_entity_longitude', true);
+            $opening_hours = get_post_meta($post->ID, '_entity_opening_hours', true);
+            $opening_hours = is_array($opening_hours) ? $opening_hours : [];
+            $opening_days = [
+                'Monday' => 'Lundi', 'Tuesday' => 'Mardi', 'Wednesday' => 'Mercredi',
+                'Thursday' => 'Jeudi', 'Friday' => 'Vendredi', 'Saturday' => 'Samedi', 'Sunday' => 'Dimanche',
+            ];
+        ?>
+        <h4>Coordonnees GPS</h4>
+        <p class="description">Coordonnees decimales du lieu. Les deux valeurs sont necessaires.</p>
+        <table class="form-table">
+            <tr>
+                <th><label for="entity_latitude">Latitude</label></th>
+                <td><input type="number" id="entity_latitude" name="entity_latitude" value="<?php echo esc_attr($latitude); ?>" min="-90" max="90" step="any"></td>
+            </tr>
+            <tr>
+                <th><label for="entity_longitude">Longitude</label></th>
+                <td><input type="number" id="entity_longitude" name="entity_longitude" value="<?php echo esc_attr($longitude); ?>" min="-180" max="180" step="any"></td>
+            </tr>
+        </table>
+
+        <h4>Horaires d'ouverture habituels</h4>
+        <p class="description">Deux plages possibles par jour. Laissez vides les jours fermes ou inconnus. Les horaires exceptionnels ne sont pas geres ici.</p>
+        <table class="form-table">
+            <?php foreach ($opening_days as $day => $label): ?>
+            <tr>
+                <th scope="row"><?php echo esc_html($label); ?></th>
+                <td>
+                    <?php for ($slot = 0; $slot < 2; $slot++): ?>
+                    <label><?php echo esc_html($label . ' - ouverture ' . ($slot + 1)); ?>
+                        <input type="time" name="entity_opening_hours[<?php echo esc_attr($day); ?>][<?php echo $slot; ?>][opens]" value="<?php echo esc_attr($opening_hours[$day][$slot]['opens'] ?? ''); ?>">
+                    </label>
+                    <label><?php echo esc_html($label . ' - fermeture ' . ($slot + 1)); ?>
+                        <input type="time" name="entity_opening_hours[<?php echo esc_attr($day); ?>][<?php echo $slot; ?>][closes]" value="<?php echo esc_attr($opening_hours[$day][$slot]['closes'] ?? ''); ?>">
+                    </label><br>
+                    <?php endfor; ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </table>
+        <?php endif; ?>
+
         <?php if (in_array($current_type, ['Organization', 'LocalBusiness', 'ProfessionalService', 'Restaurant', 'Store'])): ?>
         <h4>Contact principal</h4>
         <table class="form-table">
@@ -376,6 +420,7 @@ function geo_entity_schema_meta_box($post) {
         if (in_array($current_type, $area_served_types)):
             $area_served_scope = get_post_meta($post->ID, '_entity_area_served_scope', true);
             $area_served_name = get_post_meta($post->ID, '_entity_area_served_name', true);
+            $area_served_cities = get_post_meta($post->ID, '_entity_area_served_cities', true);
         ?>
         <h4>Zone desservie (areaServed)</h4>
         <p class="description" style="margin-bottom: 10px;">Optionnel. Definit la zone geographique couverte par vos services.</p>
@@ -405,6 +450,15 @@ function geo_entity_schema_meta_box($post) {
                     <p class="description">Nom de la zone (ex: France, Bretagne, Paris, etc.)</p>
                 </td>
             </tr>
+            <?php if (in_array($current_type, ['LocalBusiness', 'ProfessionalService', 'Restaurant', 'Store'], true)): ?>
+            <tr>
+                <th><label for="entity_area_served_cities">Autres villes desservies</label></th>
+                <td>
+                    <textarea id="entity_area_served_cities" name="entity_area_served_cities" rows="4" class="large-text"><?php echo esc_textarea($area_served_cities); ?></textarea>
+                    <p class="description">Une ville par ligne, uniquement si elle fait partie de la zone effectivement desservie. Ne pas confondre avec la provenance des visiteurs.</p>
+                </td>
+            </tr>
+            <?php endif; ?>
         </table>
         <?php endif; ?>
 
@@ -882,6 +936,9 @@ add_action('save_post_entity', function ($post_id) {
         'entity_address_city'       => 'sanitize_text_field',
         'entity_address_postal'     => 'sanitize_text_field',
         'entity_address_country'    => 'sanitize_text_field',
+        'entity_latitude'           => 'sanitize_text_field',
+        'entity_longitude'          => 'sanitize_text_field',
+        'entity_area_served_cities' => 'sanitize_textarea_field',
         'entity_contact_point_type' => 'sanitize_text_field',
         'entity_contact_point_phone'=> 'sanitize_text_field',
         'entity_contact_point_email'=> 'sanitize_email',
@@ -921,6 +978,23 @@ add_action('save_post_entity', function ($post_id) {
             $value = call_user_func($sanitize_function, $_POST[$field]);
             update_post_meta($post_id, '_' . $field, $value);
         }
+    }
+
+    if (isset($_POST['entity_opening_hours']) && is_array($_POST['entity_opening_hours'])) {
+        $hours = [];
+        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        foreach ($days as $day) {
+            for ($slot = 0; $slot < 2; $slot++) {
+                $opens = $_POST['entity_opening_hours'][$day][$slot]['opens'] ?? '';
+                $closes = $_POST['entity_opening_hours'][$day][$slot]['closes'] ?? '';
+                if (is_string($opens) && is_string($closes)
+                    && preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $opens)
+                    && preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $closes)) {
+                    $hours[$day][$slot] = ['opens' => $opens, 'closes' => $closes];
+                }
+            }
+        }
+        update_post_meta($post_id, '_entity_opening_hours', $hours);
     }
 
     // Checkbox isAccessibleForFree (absent du POST si decochee)

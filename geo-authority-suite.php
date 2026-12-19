@@ -2,7 +2,7 @@
 /**
  * Plugin Name: GEO Authority Suite
  * Description: Suite complète pour le GEO (Generative Engine Optimization) - Gestion des entités Schema.org, JSON-LD, llms.txt, indexation IA et audits de contenu.
- * Version: 1.9.3
+ * Version: 1.9.4
  * Author: Erwan Tanguy - Ticoët
  * Author URI: https://www.ticoet.fr/
  * License: GPL2+
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('GEO_AUTHORITY_VERSION', '1.9.3');
+define('GEO_AUTHORITY_VERSION', '1.9.4');
 define('GEO_AUTHORITY_PATH', plugin_dir_path(__FILE__));
 define('GEO_AUTHORITY_URL', plugin_dir_url(__FILE__));
 
