@@ -178,6 +178,10 @@ add_action('wp_head', function () {
         return;
     }
 
+    if (get_post_meta($post->ID, '_geo_disable_ymyl_schema', true) === 'yes') {
+        return;
+    }
+
     $ymyl = geo_detect_ymyl($post->post_content, get_the_title($post));
 
     // Permettre de forcer YMYL via meta
@@ -254,6 +258,7 @@ add_action('add_meta_boxes', function () {
 
 function geo_ymyl_meta_box($post) {
     $forced = get_post_meta($post->ID, '_geo_force_ymyl', true);
+    $disabled = get_post_meta($post->ID, '_geo_disable_ymyl_schema', true);
     $ymyl = geo_detect_ymyl($post->post_content, $post->post_title);
 
     wp_nonce_field('geo_ymyl_save', 'geo_ymyl_nonce');
@@ -263,6 +268,15 @@ function geo_ymyl_meta_box($post) {
             <input type="checkbox" name="geo_force_ymyl" value="yes" <?php checked($forced, 'yes'); ?>>
             <?php esc_html_e('Forcer le statut YMYL (schema EEAT renforce)', 'geo-authority-suite'); ?>
         </label>
+    </p>
+    <p>
+        <label>
+            <input type="checkbox" name="geo_disable_ymyl_schema" value="yes" <?php checked($disabled, 'yes'); ?>>
+            <?php esc_html_e('Desactiver le schema Article EEAT / YMYL pour ce contenu', 'geo-authority-suite'); ?>
+        </label>
+    </p>
+    <p class="description">
+        <?php esc_html_e('Cette option est prioritaire sur la detection automatique et le forcage. Elle ne desactive pas les autres schemas.', 'geo-authority-suite'); ?>
     </p>
     <?php if ($ymyl['is_ymyl']) : ?>
         <p style="color: #dba617; margin-bottom: 0;">
@@ -293,5 +307,11 @@ add_action('save_post', function ($post_id) {
         update_post_meta($post_id, '_geo_force_ymyl', 'yes');
     } else {
         delete_post_meta($post_id, '_geo_force_ymyl');
+    }
+
+    if (isset($_POST['geo_disable_ymyl_schema']) && $_POST['geo_disable_ymyl_schema'] === 'yes') {
+        update_post_meta($post_id, '_geo_disable_ymyl_schema', 'yes');
+    } else {
+        delete_post_meta($post_id, '_geo_disable_ymyl_schema');
     }
 });

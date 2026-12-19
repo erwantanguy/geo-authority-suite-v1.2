@@ -6,7 +6,7 @@
 
 ## Téléchargement
 
-- **Version actuelle :** 1.9.2
+- **Version actuelle :** 1.9.3
 - **Fichier ZIP :** [https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip](https://dl.ticoet.me/downloads/pluginsWP/geo-authority-suite/geo-authority-suite.zip)
 - **Mise à jour :** automatique via le tableau de bord WordPress (plugin-update-checker)
 
@@ -19,6 +19,12 @@
 Il permet de créer, organiser et relier des **entités Schema.org** (Organization, Person, LocalBusiness, Service, Product, Place, CreativeWork, Article, Book, VideoObject, Course, SoftwareApplication, etc.) et de générer automatiquement le JSON-LD correspondant dans le `<head>` de chaque page.
 
 L’objectif : améliorer la **compréhension sémantique** du site, renforcer l’**E-E-A-T** et maximiser les chances d’être cité ou affiché par Google, ChatGPT, Claude, Perplexity et autres assistants.
+
+---
+
+## Balisage EEAT / YMYL
+
+Dans l’éditeur d’un article ou d’une page, la boîte « Statut YMYL (GEO Authority Suite) » permet de désactiver le schéma Article EEAT / YMYL pour ce contenu. Cette exclusion est prioritaire sur la détection automatique et le forçage manuel ; elle ne désactive pas les autres balisages.
 
 ---
 
